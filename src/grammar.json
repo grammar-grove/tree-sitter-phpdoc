@@ -1,4 +1,5 @@
 {
+  "$schema": "https://tree-sitter.github.io/tree-sitter/assets/schemas/grammar.schema.json",
   "name": "phpdoc",
   "word": "name",
   "rules": {
@@ -1480,13 +1481,8 @@
             {
               "type": "ALIAS",
               "content": {
-                "type": "CHOICE",
-                "members": [
-                  {
-                    "type": "STRING",
-                    "value": "@psalm-trace"
-                  }
-                ]
+                "type": "STRING",
+                "value": "@psalm-trace"
               },
               "named": true,
               "value": "tag_name"
@@ -1558,13 +1554,8 @@
               "name": "_type"
             },
             {
-              "type": "CHOICE",
-              "members": [
-                {
-                  "type": "SYMBOL",
-                  "name": "variable_name"
-                }
-              ]
+              "type": "SYMBOL",
+              "name": "variable_name"
             }
           ]
         },
@@ -1754,11 +1745,11 @@
         },
         {
           "type": "SYMBOL",
-          "name": "named_type"
+          "name": "primitive_type"
         },
         {
           "type": "SYMBOL",
-          "name": "primitive_type"
+          "name": "named_type"
         }
       ]
     },
@@ -2194,27 +2185,23 @@
     },
     "name": {
       "type": "PATTERN",
-      "value": "[_a-zA-Z\\u0080-\\u009f\\u00a1-\\u200a\\u200c-\\u205f\\u2061-\\ufefe\\uff00-\\uffff][_a-zA-Z\\u0080-\\u009f\\u00a1-\\u200a\\u200c-\\u205f\\u2061-\\ufefe\\uff00-\\uffff\\d]*"
+      "value": "[_a-zA-Z\\x80-\\u{10ffff}][_a-zA-Z0-9\\x80-\\u{10ffff}]*",
+      "flags": "u"
     },
     "named_type": {
       "type": "CHOICE",
       "members": [
         {
-          "type": "CHOICE",
-          "members": [
-            {
-              "type": "SYMBOL",
-              "name": "name"
-            },
-            {
-              "type": "SYMBOL",
-              "name": "qualified_name"
-            },
-            {
-              "type": "SYMBOL",
-              "name": "relative_name"
-            }
-          ]
+          "type": "SYMBOL",
+          "name": "name"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "qualified_name"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "relative_name"
         },
         {
           "type": "SYMBOL",
@@ -2247,6 +2234,52 @@
         }
       ]
     },
+    "qualified_name": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "FIELD",
+          "name": "prefix",
+          "content": {
+            "type": "SEQ",
+            "members": [
+              {
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "STRING",
+                    "value": "\\"
+                  },
+                  {
+                    "type": "BLANK"
+                  }
+                ]
+              },
+              {
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "SYMBOL",
+                    "name": "namespace_name"
+                  },
+                  {
+                    "type": "BLANK"
+                  }
+                ]
+              },
+              {
+                "type": "STRING",
+                "value": "\\"
+              }
+            ]
+          }
+        },
+        {
+          "type": "SYMBOL",
+          "name": "name"
+        }
+      ]
+    },
     "relative_name": {
       "type": "SEQ",
       "members": [
@@ -2260,8 +2293,7 @@
                 "type": "ALIAS",
                 "content": {
                   "type": "PATTERN",
-                  "value": "namespace",
-                  "flags": "i"
+                  "value": "[Nn][Aa][Mm][Ee][Ss][Pp][Aa][Cc][Ee]"
                 },
                 "named": false,
                 "value": "namespace"
@@ -2330,22 +2362,12 @@
           "value": "array"
         },
         {
-          "type": "ALIAS",
-          "content": {
-            "type": "PATTERN",
-            "value": "callable",
-            "flags": "i"
-          },
-          "named": false,
-          "value": "callable"
-        },
-        {
-          "type": "STRING",
-          "value": "iterable"
-        },
-        {
           "type": "STRING",
           "value": "bool"
+        },
+        {
+          "type": "STRING",
+          "value": "false"
         },
         {
           "type": "STRING",
@@ -2357,11 +2379,7 @@
         },
         {
           "type": "STRING",
-          "value": "string"
-        },
-        {
-          "type": "STRING",
-          "value": "void"
+          "value": "iterable"
         },
         {
           "type": "STRING",
@@ -2369,61 +2387,23 @@
         },
         {
           "type": "STRING",
-          "value": "false"
-        },
-        {
-          "type": "STRING",
           "value": "null"
         },
         {
           "type": "STRING",
-          "value": "true"
-        }
-      ]
-    },
-    "qualified_name": {
-      "type": "SEQ",
-      "members": [
-        {
-          "type": "FIELD",
-          "name": "prefix",
-          "content": {
-            "type": "SEQ",
-            "members": [
-              {
-                "type": "CHOICE",
-                "members": [
-                  {
-                    "type": "STRING",
-                    "value": "\\"
-                  },
-                  {
-                    "type": "BLANK"
-                  }
-                ]
-              },
-              {
-                "type": "CHOICE",
-                "members": [
-                  {
-                    "type": "SYMBOL",
-                    "name": "namespace_name"
-                  },
-                  {
-                    "type": "BLANK"
-                  }
-                ]
-              },
-              {
-                "type": "STRING",
-                "value": "\\"
-              }
-            ]
-          }
+          "value": "object"
         },
         {
-          "type": "SYMBOL",
-          "name": "name"
+          "type": "STRING",
+          "value": "string"
+        },
+        {
+          "type": "STRING",
+          "value": "true"
+        },
+        {
+          "type": "STRING",
+          "value": "void"
         }
       ]
     },
@@ -2879,5 +2859,6 @@
     }
   ],
   "inline": [],
-  "supertypes": []
+  "supertypes": [],
+  "reserved": {}
 }

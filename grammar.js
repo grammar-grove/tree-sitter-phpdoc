@@ -1,4 +1,4 @@
-const PHP = require('tree-sitter-php/php/grammar').grammar;
+const PHP = require("./grammar/php/grammar").grammar;
 
 // PHPDoc reference: https://docs.phpdoc.org/3.0/guide/references/phpdoc/index.html
 // PHPDoc tags: https://docs.phpdoc.org/3.0/guide/references/phpdoc/tags/index.html#tag-reference
@@ -7,17 +7,14 @@ const PHP = require('tree-sitter-php/php/grammar').grammar;
 // TODO array return types https://docs.phpdoc.org/3.0/guide/references/phpdoc/types.html#arrays
 //   @verbatimElement [required element] [<optional element>]
 
-// console.error(JSON.stringify(PHP.reserved.classes[0]));
-// console.error(PHP.reserved.classes[0].value);
-
 module.exports = grammar({
-  name: 'phpdoc',
+  name: "phpdoc",
 
   extras: ($) => [
     token(
       choice(
         // Skip over stars at the beginnings of lines
-        seq(/\r?\n/, /[ \t]*/, repeat(seq('*', /[ \t]*/))),
+        seq(/\r?\n/, /[ \t]*/, repeat(seq("*", /[ \t]*/))),
         /\s/,
       ),
     ),
@@ -27,21 +24,9 @@ module.exports = grammar({
     [$.namespace_name],
     [$.named_type, $.generic_type],
     [$._type_argument_list],
-    [
-      $._type,
-      $.union_type,
-      $.intersection_type,
-      $.disjunctive_normal_form_type,
-    ],
+    [$._type, $.union_type, $.intersection_type, $.disjunctive_normal_form_type],
     [$.union_type, $.disjunctive_normal_form_type],
   ],
-
-  // copied to mimic the PHP grammar
-  reserved: {
-    global: (_) => PHP.reserved.global.map((k) => new RegExp(k.value, 'i')),
-    classes: (_) => PHP.reserved.classes.map((k) => new RegExp(k.value, 'i')),
-    nothing: (_) => [],
-  },
 
   // Note:
   // 1. External scanners receive text with `extras` not removed yet. So
@@ -83,33 +68,22 @@ module.exports = grammar({
   word: ($) => $.name,
 
   rules: {
-    document: ($) =>
-      seq($._begin, optional($.description), repeat($.tag), $._end),
+    document: ($) => seq($._begin, optional($.description), repeat($.tag), $._end),
 
-    _begin: ($) => token(seq('/**', repeat('*'))),
+    _begin: ($) => token(seq("/**", repeat("*"))),
 
     description: ($) => repeat1(choice($.text, $.inline_tag)),
 
     _description_after_type: ($) =>
-      alias(
-        repeat1(choice(alias($._text_after_type, $.text), $.inline_tag)),
-        $.description,
-      ),
+      alias(repeat1(choice(alias($._text_after_type, $.text), $.inline_tag)), $.description),
 
     _description_not_version: ($) =>
-      alias(
-        repeat1(choice(alias($._text_not_version, $.text), $.inline_tag)),
-        $.description,
-      ),
+      alias(repeat1(choice(alias($._text_not_version, $.text), $.inline_tag)), $.description),
 
-    _description_in_inline_tag: ($) =>
-      alias(repeat1(alias($._text_in_inline_tag, $.text)), $.description),
+    _description_in_inline_tag: ($) => alias(repeat1(alias($._text_in_inline_tag, $.text)), $.description),
 
     _description_in_inline_tag_with_nesting: ($) =>
-      alias(
-        repeat1(choice(alias($._text_in_inline_tag, $.text), $.inline_tag)),
-        $.description,
-      ),
+      alias(repeat1(choice(alias($._text_in_inline_tag, $.text), $.inline_tag)), $.description),
 
     tag: ($) =>
       choice(
@@ -147,43 +121,33 @@ module.exports = grammar({
 
     inline_tag: ($) =>
       seq(
-        '{',
+        "{",
         choice(
-          alias('@inheritdoc', $.tag_name),
-          alias('@inheritDoc', $.tag_name),
+          alias("@inheritdoc", $.tag_name),
+          alias("@inheritDoc", $.tag_name),
           $._inline_internal_tag,
           $._inline_link_tag,
           $._inline_see_tag,
         ),
-        '}',
+        "}",
       ),
 
     // @api
     // @filesource
     // @inheritdoc
     // @inheritDoc
-    _tag_without_description: ($) =>
-      alias(
-        choice('@api', '@filesource', '@inheritdoc', '@inheritDoc'),
-        $.tag_name,
-      ),
+    _tag_without_description: ($) => alias(choice("@api", "@filesource", "@inheritdoc", "@inheritDoc"), $.tag_name),
 
     // @ignore [<description>]
     // @internal [<description>]
     _tag_with_optional_description: ($) =>
-      seq(
-        alias(choice('@ignore', '@internal'), $.tag_name),
-        optional($.description),
-      ),
+      seq(alias(choice("@ignore", "@internal"), $.tag_name), optional($.description)),
 
     // @category [description]
     // @copyright [description]
     // @todo [description]
     _tag_with_required_description: ($) =>
-      seq(
-        alias(choice('@category', '@copyright', '@todo'), $.tag_name),
-        $.description,
-      ),
+      seq(alias(choice("@category", "@copyright", "@todo"), $.tag_name), $.description),
 
     // TODO complete implementation for these tags
     // https://docs.phpdoc.org/3.0/guide/references/phpdoc/tags/subpackage.html
@@ -203,56 +167,31 @@ module.exports = grammar({
     // @uses [FQSEN] [<description>]
     _tag_with_incomplete_implementation: ($) =>
       seq(
-        alias(
-          choice(
-            '@example',
-            '@license',
-            '@package',
-            '@source',
-            '@subpackage',
-            '@uses',
-          ),
-          $.tag_name,
-        ),
+        alias(choice("@example", "@license", "@package", "@source", "@subpackage", "@uses"), $.tag_name),
         optional($.description),
       ),
 
     // @author [name] [<email address>]
     // specs require email address to be wrapped in angle brackets
-    _author_tag: ($) =>
-      seq(
-        alias('@author', $.tag_name),
-        $.author_name,
-        optional(seq('<', $.email_address, '>')),
-      ),
+    _author_tag: ($) => seq(alias("@author", $.tag_name), $.author_name, optional(seq("<", $.email_address, ">"))),
 
     // @global [Type] [name] (name w/o $)
     // @global [Type] [description]
-    _global_tag: ($) =>
-      seq(alias('@global', $.tag_name), $._type, $.variable_name),
+    _global_tag: ($) => seq(alias("@global", $.tag_name), $._type, $.variable_name),
 
     // @internal [description]
     _inline_internal_tag: ($) =>
-      seq(
-        alias('@internal', $.tag_name),
-        optional($._description_in_inline_tag_with_nesting),
-      ),
+      seq(alias("@internal", $.tag_name), optional($._description_in_inline_tag_with_nesting)),
 
     // @link [URI] [<description>]
-    _link_tag: ($) =>
-      seq(alias('@link', $.tag_name), $.uri, optional($.description)),
-    _inline_link_tag: ($) =>
-      seq(
-        alias('@link', $.tag_name),
-        $.uri,
-        optional($._description_in_inline_tag),
-      ),
+    _link_tag: ($) => seq(alias("@link", $.tag_name), $.uri, optional($.description)),
+    _inline_link_tag: ($) => seq(alias("@link", $.tag_name), $.uri, optional($._description_in_inline_tag)),
 
     // https://docs.phpdoc.org/3.0/guide/references/phpdoc/tags/method.html#method
     // @method [[static] return type] [name]([[type] [parameter]<, ...>]) [<description>]
     _method_tag: ($) =>
       seq(
-        alias('@method', $.tag_name),
+        alias("@method", $.tag_name),
         // `[static]` is interpreted as optional despite not being in [<...>]
         optional($.static),
         optional($._type),
@@ -263,22 +202,13 @@ module.exports = grammar({
 
     // https://docs.phpdoc.org/3.0/guide/references/phpdoc/tags/param.html
     // @param [<Type>] [name] [<description>]
-    _param_tag: ($) =>
-      seq(
-        alias('@param', $.tag_name),
-        optional($._type),
-        $.variable_name,
-        optional($.description),
-      ),
+    _param_tag: ($) => seq(alias("@param", $.tag_name), optional($._type), $.variable_name, optional($.description)),
 
     // https://docs.phpdoc.org/3.0/guide/references/phpdoc/tags/property.html
     // @property[<-read|-write>] [Type] [name] [<description>]
     _property_tag: ($) =>
       seq(
-        alias(
-          choice('@property', '@property-read', '@property-write'),
-          $.tag_name,
-        ),
+        alias(choice("@property", "@property-read", "@property-write"), $.tag_name),
         $._type,
         $.variable_name,
         optional($.description),
@@ -286,12 +216,7 @@ module.exports = grammar({
 
     // https://docs.phpdoc.org/3.0/guide/references/phpdoc/tags/return.html
     // @return [Type] [<description>]
-    _return_tag: ($) =>
-      seq(
-        alias('@return', $.tag_name),
-        $._type,
-        optional($._description_after_type),
-      ),
+    _return_tag: ($) => seq(alias("@return", $.tag_name), $._type, optional($._description_after_type)),
 
     // https://docs.phpdoc.org/3.0/guide/references/phpdoc/tags/see.html
     // @see [URI | FQSEN] [<description>]
@@ -303,32 +228,18 @@ module.exports = grammar({
     //   @see number_of()
     //   @see MyClass::$items
     //   @see MyClass::setItems()
-    _see_tag: ($) =>
-      seq(
-        alias('@see', $.tag_name),
-        choice($.uri, $.fqsen),
-        optional($.description),
-      ),
+    _see_tag: ($) => seq(alias("@see", $.tag_name), choice($.uri, $.fqsen), optional($.description)),
     _inline_see_tag: ($) =>
-      seq(
-        alias('@see', $.tag_name),
-        choice($.uri, $.fqsen),
-        optional($._description_in_inline_tag),
-      ),
+      seq(alias("@see", $.tag_name), choice($.uri, $.fqsen), optional($._description_in_inline_tag)),
 
     // @throws [Type] [<description>]
-    _throws_tag: ($) =>
-      seq(
-        alias('@throws', $.tag_name),
-        $._type,
-        optional($._description_after_type),
-      ),
+    _throws_tag: ($) => seq(alias("@throws", $.tag_name), $._type, optional($._description_after_type)),
 
     // https://docs.phpdoc.org/3.0/guide/references/phpdoc/tags/var.html
     // @var ["Type"] [element_name] [<description>]
     _var_tag: ($) =>
       seq(
-        alias('@var', $.tag_name),
+        alias("@var", $.tag_name),
         $._type,
         // for psalm and phpstan, the var name is optional
         optional(
@@ -348,67 +259,38 @@ module.exports = grammar({
     // @deprecated [<Semantic Version>] [<description>]
     _deprecated_tag: ($) =>
       seq(
-        alias('@deprecated', $.tag_name),
-        optional(
-          choice(
-            $.version,
-            $._description_not_version,
-            seq($.version, $.description),
-          ),
-        ),
+        alias("@deprecated", $.tag_name),
+        optional(choice($.version, $._description_not_version, seq($.version, $.description))),
       ),
 
     // @since [<Semantic Version>] [<description>]
     _since_tag: ($) =>
-      seq(
-        alias('@since', $.tag_name),
-        choice(
-          $.version,
-          $._description_not_version,
-          seq($.version, $.description),
-        ),
-      ),
+      seq(alias("@since", $.tag_name), choice($.version, $._description_not_version, seq($.version, $.description))),
 
     // @version [<Semantic Version>] [<description>]
     _version_tag: ($) =>
-      seq(
-        alias('@version', $.tag_name),
-        choice(
-          $.version,
-          $._description_not_version,
-          seq($.version, $.description),
-        ),
-      ),
+      seq(alias("@version", $.tag_name), choice($.version, $._description_not_version, seq($.version, $.description))),
 
     // @template [Type] <of [Type]>
     // @psalm-template [Type] <of [Type]>
     // @phpstan-template [Type] <of [Type]>
     _generic_template_tag: ($) =>
       seq(
-        alias(
-          choice('@template', '@psalm-template', '@phpstan-template'),
-          $.tag_name,
-        ),
-        choice($._type, seq($._type, 'of', $._type)),
+        alias(choice("@template", "@psalm-template", "@phpstan-template"), $.tag_name),
+        choice($._type, seq($._type, "of", $._type)),
       ),
 
     // @implements [Type]
     // @template-implements [Type]
-    _generic_implements_tag: ($) =>
-      seq(
-        alias(choice('@implements', '@template-implements'), $.tag_name),
-        $._type,
-      ),
+    _generic_implements_tag: ($) => seq(alias(choice("@implements", "@template-implements"), $.tag_name), $._type),
 
     // @extends [Type]
     // @template-extends [Type]
-    _generic_extends_tag: ($) =>
-      seq(alias(choice('@extends', '@template-extends'), $.tag_name), $._type),
+    _generic_extends_tag: ($) => seq(alias(choice("@extends", "@template-extends"), $.tag_name), $._type),
 
     // @use [Type]
     // @template-use [Type]
-    _generic_use_tag: ($) =>
-      seq(alias(choice('@use', '@template-use'), $.tag_name), $._type),
+    _generic_use_tag: ($) => seq(alias(choice("@use", "@template-use"), $.tag_name), $._type),
 
     // partial support for phpunit tags
     // TODO id the "core" tags and flesh out their support (ie some tags take
@@ -418,39 +300,39 @@ module.exports = grammar({
       seq(
         alias(
           choice(
-            '@after',
-            '@afterClass',
-            '@annotation',
+            "@after",
+            "@afterClass",
+            "@annotation",
             // '@author', // already part of phpdoc
-            '@backupGlobals',
-            '@backupStaticAttributes',
-            '@before',
-            '@beforeClass',
-            '@codeCoverageIgnore',
-            '@codeCoverageIgnore*',
-            '@codeCoverageIgnoreEnd',
-            '@codeCoverageIgnoreStart',
-            '@covers',
-            '@coversDefaultClass',
-            '@coversDefaultClass to shorten annotations',
-            '@coversNothing',
-            '@dataProvider',
-            '@depends',
-            '@depends annotation to express dependencies',
-            '@doesNotPerformAssertions',
-            '@group',
-            '@large',
-            '@medium',
-            '@preserveGlobalState',
-            '@requires',
-            '@requires usages',
-            '@runInSeparateProcess',
-            '@runTestsInSeparateProcesses',
-            '@small',
-            '@test',
-            '@testWith',
-            '@testdox',
-            '@ticket',
+            "@backupGlobals",
+            "@backupStaticAttributes",
+            "@before",
+            "@beforeClass",
+            "@codeCoverageIgnore",
+            "@codeCoverageIgnore*",
+            "@codeCoverageIgnoreEnd",
+            "@codeCoverageIgnoreStart",
+            "@covers",
+            "@coversDefaultClass",
+            "@coversDefaultClass to shorten annotations",
+            "@coversNothing",
+            "@dataProvider",
+            "@depends",
+            "@depends annotation to express dependencies",
+            "@doesNotPerformAssertions",
+            "@group",
+            "@large",
+            "@medium",
+            "@preserveGlobalState",
+            "@requires",
+            "@requires usages",
+            "@runInSeparateProcess",
+            "@runTestsInSeparateProcesses",
+            "@small",
+            "@test",
+            "@testWith",
+            "@testdox",
+            "@ticket",
             // '@uses', // already part of phpdoc
           ),
           $.tag_name,
@@ -462,74 +344,58 @@ module.exports = grammar({
       choice(
         alias(
           choice(
-            '@psalm-consistent-constructor',
-            '@psalm-consistent-templates',
-            '@psalm-var',
-            '@psalm-param',
-            '@psalm-return',
-            '@psalm-property',
-            '@psalm-property-read',
-            '@psalm-property-write',
-            '@psalm-method',
-            '@psalm-ignore-var',
-            '@psalm-if-this-is',
-            '@psalm-this-out',
-            '@psalm-ignore-nullable-return',
-            '@psalm-ignore-falsable-return',
-            '@psalm-seal-properties',
-            '@psalm-readonly',
-            '@readonly',
-            '@psalm-mutation-free',
-            '@psalm-external-mutation-free',
-            '@psalm-immutable',
-            '@psalm-pure',
-            '@psalm-allow-private-mutation',
-            '@psalm-readonly-allow-private-mutation',
-            '@psalm-trace',
-            '@no-named-arguments',
+            "@psalm-consistent-constructor",
+            "@psalm-consistent-templates",
+            "@psalm-var",
+            "@psalm-param",
+            "@psalm-return",
+            "@psalm-property",
+            "@psalm-property-read",
+            "@psalm-property-write",
+            "@psalm-method",
+            "@psalm-ignore-var",
+            "@psalm-if-this-is",
+            "@psalm-this-out",
+            "@psalm-ignore-nullable-return",
+            "@psalm-ignore-falsable-return",
+            "@psalm-seal-properties",
+            "@psalm-readonly",
+            "@readonly",
+            "@psalm-mutation-free",
+            "@psalm-external-mutation-free",
+            "@psalm-immutable",
+            "@psalm-pure",
+            "@psalm-allow-private-mutation",
+            "@psalm-readonly-allow-private-mutation",
+            "@psalm-trace",
+            "@no-named-arguments",
           ),
           $.tag_name,
         ),
         // @psalm-trace [name]
-        seq(alias('@psalm-trace', $.tag_name), $.variable_name),
-        seq(
-          alias(choice('@param-out', '@psalm-param-out'), $.tag_name),
-          $._type,
-          $.variable_name,
-        ),
+        seq(alias("@psalm-trace", $.tag_name), $.variable_name),
+        seq(alias(choice("@param-out", "@psalm-param-out"), $.tag_name), $._type, $.variable_name),
         // @psalm-asset[<-if-true|-if-false] [Type] [name|expression]
         seq(
-          alias(
-            choice(
-              '@psalm-assert',
-              '@psalm-assert-if-true',
-              '@psalm-assert-if-false',
-            ),
-            $.tag_name,
-          ),
+          alias(choice("@psalm-assert", "@psalm-assert-if-true", "@psalm-assert-if-false"), $.tag_name),
           $._type,
           $.variable_name,
           // TODO allow PHP expression
         ),
         //TODO implement @psalm-taint-* see https://psalm.dev/docs/security_analysis/annotations/
         seq(
-          alias('@psalm-import-type', $.tag_name),
+          alias("@psalm-import-type", $.tag_name),
           $.named_type,
-          'from',
+          "from",
           $.named_type,
-          optional(seq('as', $.named_type)),
+          optional(seq("as", $.named_type)),
         ),
         // @psalm-suppress [Type]
         // @psalm-internal [Type]
         // @psalm-require-[extends|implements] [Type]
         seq(
           alias(
-            choice(
-              '@psalm-suppress',
-              '@psalm-internal',
-              '@psalm-require-extends',
-              '@psalm-require-implements',
-            ),
+            choice("@psalm-suppress", "@psalm-internal", "@psalm-require-extends", "@psalm-require-implements"),
             $.tag_name,
           ),
           $.named_type,
@@ -539,7 +405,7 @@ module.exports = grammar({
     // https://phpstan.org/writing-php-code/phpdocs-basics#mixins
     // https://psalm.dev/docs/annotating_code/supported_annotations/#mixins
     // @mixin [Type]
-    _mixin_tag: ($) => seq(alias('@mixin', $.tag_name), $._type),
+    _mixin_tag: ($) => seq(alias("@mixin", $.tag_name), $._type),
 
     // PHP.rules.type creates an alias for $.type_list
     _type: ($) => PHP.rules.type,
@@ -554,92 +420,73 @@ module.exports = grammar({
         alias($._psalm_list_array_types, $.array_type),
         alias($._psalm_shaped_array_types, $.array_type),
       ),
-    _regular_types: ($) => PHP.rules._types,
-    _phpdoc_array_types: ($) => seq($._regular_types, repeat1('[]')),
+    _regular_types: ($) => choice($.optional_type, $.primitive_type, $.named_type),
+    _phpdoc_array_types: ($) => seq($._regular_types, repeat1("[]")),
     _psalm_generic_array_types: ($) =>
-      seq(
-        field('array', $._regular_types),
-        '<',
-        field('key', $._types),
-        ',',
-        field('value', $._types),
-        '>',
-      ),
+      seq(field("array", $._regular_types), "<", field("key", $._types), ",", field("value", $._types), ">"),
     _psalm_list_array_types: ($) =>
       seq(
-        field(
-          'array',
-          choice(alias('list', $.primitive_type), $._regular_types),
-        ),
-        '<',
-        field('value', $._types),
-        '>',
+        field("array", choice(alias("list", $.primitive_type), $._regular_types)),
+        "<",
+        field("value", $._types),
+        ">",
       ),
 
     _psalm_shaped_array_types: ($) =>
-      prec(
-        2,
-        seq(
-          choice('array', 'list'),
-          '{',
-          sep1(alias($._shaped_array_element, $.array_element), ','),
-          '}',
-        ),
-      ),
+      prec(2, seq(choice("array", "list"), "{", sep1(alias($._shaped_array_element, $.array_element), ","), "}")),
 
     _shaped_array_element: ($) =>
       seq(
         field(
-          'key',
+          "key",
           optional(
-            seq(
-              choice(
-                $.name,
-                seq("'", $.name, "'"),
-                seq('"', $.name, '"'),
-                alias(/\d+/, $.name),
-              ),
-              optional('?'),
-              ':',
-            ),
+            seq(choice($.name, seq("'", $.name, "'"), seq('"', $.name, '"'), alias(/\d+/, $.name)), optional("?"), ":"),
           ),
         ),
-        field('value', $._regular_types),
+        field("value", $._regular_types),
       ),
 
     _psalm_scalar_type: ($) =>
       choice(
-        seq('class-string', optional($._type_argument_named_type)),
-        'interface-string',
-        'positive-int',
-        'trait-string',
-        'enum-string',
-        'callable-string',
-        'numeric-string',
-        'literal-string',
-        'lowercase-string',
-        'non-empty-string',
-        'non-empty-lowercase-string',
+        seq("class-string", optional($._type_argument_named_type)),
+        "interface-string",
+        "positive-int",
+        "trait-string",
+        "enum-string",
+        "callable-string",
+        "numeric-string",
+        "literal-string",
+        "lowercase-string",
+        "non-empty-string",
+        "non-empty-lowercase-string",
       ),
 
-    generic_type: ($) => seq(PHP.rules.named_type, $._type_argument_list),
+    // tree-sitter-php 0.26 scans qualified names and invisible reserved-word sets that this grammar does not carry.
+    generic_type: ($) => seq(choice($.name, $.qualified_name, $.relative_name), $._type_argument_list),
 
-    _type_argument_list: ($) =>
-      seq('<', choice(repeat(','), sep(',', $._type)), '>'),
+    _type_argument_list: ($) => seq("<", choice(repeat(","), sep(",", $._type)), ">"),
 
-    _type_argument_named_type: ($) => seq('<', $.named_type, '>'),
+    _type_argument_named_type: ($) => seq("<", $.named_type, ">"),
 
     name: ($) => PHP.rules.name,
-    named_type: ($) => choice(PHP.rules.named_type, $.generic_type),
-    namespace_name: ($) => PHP.rules.namespace_name,
-    relative_name: ($) => PHP.rules.relative_name,
+    named_type: ($) => choice($.name, $.qualified_name, $.relative_name, $.generic_type),
+    namespace_name: ($) => seq($.name, repeat(seq("\\", $.name))),
+    qualified_name: ($) => seq(field("prefix", seq(optional("\\"), optional($.namespace_name), "\\")), $.name),
+    relative_name: ($) =>
+      seq(
+        field(
+          "prefix",
+          seq(alias(/[Nn][Aa][Mm][Ee][Ss][Pp][Aa][Cc][Ee]/, "namespace"), optional(seq("\\", $.namespace_name)), "\\"),
+        ),
+        $.name,
+      ),
     optional_type: ($) => PHP.rules.optional_type,
-    primitive_type: ($) => PHP.rules.primitive_type,
-    qualified_name: ($) => PHP.rules.qualified_name,
+    primitive_type: (_) =>
+      choice("array", "bool", "false", "float", "int", "iterable", "mixed", "null", "object", "string", "true", "void"),
     union_type: ($) => PHP.rules.union_type,
     intersection_type: ($) => PHP.rules.intersection_type,
     disjunctive_normal_form_type: ($) => PHP.rules.disjunctive_normal_form_type,
-    variable_name: ($) => PHP.rules.variable_name,
+    variable_name: ($) => seq("$", $.name),
 
     // Match as many words as possible, where a word is just a sequence of
     // non-whitespace and non-< characters, separated by a space. (The non-<
@@ -662,7 +509,7 @@ module.exports = grammar({
         $._version_vector,
         seq(/[a-zA-Z-_]+: */, $._version_vector),
         // Used by PEAR
-        '@package_version@',
+        "@package_version@",
       ),
     _version_vector: ($) => /\$[a-zA-Z_][a-zA-Z0-9-_]*\$/,
 
@@ -672,26 +519,21 @@ module.exports = grammar({
       choice(
         $.named_type,
         $.variable_name,
-        seq($.name, '()'),
-        seq($.named_type, '::', $.name),
-        seq($.named_type, '::', $.name, '()'),
-        seq($.named_type, '::', $.variable_name),
+        seq($.name, "()"),
+        seq($.named_type, "::", $.name),
+        seq($.named_type, "::", $.name, "()"),
+        seq($.named_type, "::", $.variable_name),
       ),
 
-    parameters: ($) => seq('(', sep($.parameter, ','), ')'),
+    parameters: ($) => seq("(", sep($.parameter, ","), ")"),
 
-    parameter: ($) =>
-      seq(
-        optional($._type),
-        $.variable_name,
-        optional(seq('=', $.default_value)),
-      ),
+    parameter: ($) => seq(optional($._type), $.variable_name, optional(seq("=", $.default_value))),
 
     default_value: ($) => /[^, ][^,)]*/,
 
-    static: ($) => 'static',
+    static: ($) => "static",
 
-    _end: ($) => '*/',
+    _end: ($) => "*/",
   },
 });
 
